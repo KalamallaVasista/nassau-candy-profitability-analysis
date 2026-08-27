@@ -1,10 +1,11 @@
 import pandas as pd
 import streamlit as st
+import matplotlib.pyplot as plt
 from pathlib import Path
 
 
 # --------------------------------------------------
-# 1. Page configuration
+# 1. Page Configuration
 # --------------------------------------------------
 
 st.set_page_config(
@@ -14,7 +15,7 @@ st.set_page_config(
 
 
 # --------------------------------------------------
-# 2. File path
+# 2. File Path
 # --------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,11 +24,12 @@ DATA_PATH = BASE_DIR / "Data" / "nassau_candy_cleaned.csv"
 
 
 # --------------------------------------------------
-# 3. Load data
+# 3. Load Data
 # --------------------------------------------------
 
 @st.cache_data
 def load_data():
+
     data = pd.read_csv(DATA_PATH)
 
     data["Order Date"] = pd.to_datetime(
@@ -41,10 +43,12 @@ df = load_data()
 
 
 # --------------------------------------------------
-# 4. Dashboard title
+# 4. Dashboard Title
 # --------------------------------------------------
 
-st.title("Nassau Candy Distributor - Profitability Dashboard")
+st.title(
+    "Nassau Candy Distributor - Profitability Dashboard"
+)
 
 st.caption(
     "Product profitability, division performance, "
@@ -53,13 +57,14 @@ st.caption(
 
 
 # --------------------------------------------------
-# 5. Sidebar filters
+# 5. Sidebar Filters
 # --------------------------------------------------
 
 st.sidebar.header("Filters")
 
 
-# Date range selector
+# Date Range Selector
+
 min_date = df["Order Date"].min().date()
 max_date = df["Order Date"].max().date()
 
@@ -71,9 +76,12 @@ selected_dates = st.sidebar.date_input(
 )
 
 
-# Division filter
+# Division Filter
+
 division_options = sorted(
-    df["Division"].dropna().unique()
+    df["Division"]
+    .dropna()
+    .unique()
 )
 
 selected_divisions = st.sidebar.multiselect(
@@ -83,7 +91,8 @@ selected_divisions = st.sidebar.multiselect(
 )
 
 
-# Margin threshold slider
+# Margin Threshold Slider
+
 margin_threshold = st.sidebar.slider(
     "Margin Threshold (%)",
     min_value=0,
@@ -93,7 +102,8 @@ margin_threshold = st.sidebar.slider(
 )
 
 
-# Product search
+# Product Search
+
 product_search = st.sidebar.text_input(
     "Search Product",
     placeholder="Enter product name"
@@ -101,25 +111,36 @@ product_search = st.sidebar.text_input(
 
 
 # --------------------------------------------------
-# 6. Apply filters
+# 6. Apply Filters
 # --------------------------------------------------
 
 filtered_df = df.copy()
 
 
-# Apply date filter
-if isinstance(selected_dates, tuple) and len(selected_dates) == 2:
+# Date Filter
 
-    start_date = pd.to_datetime(selected_dates[0])
-    end_date = pd.to_datetime(selected_dates[1])
+if (
+    isinstance(selected_dates, tuple)
+    and len(selected_dates) == 2
+):
+
+    start_date = pd.to_datetime(
+        selected_dates[0]
+    )
+
+    end_date = pd.to_datetime(
+        selected_dates[1]
+    )
 
     filtered_df = filtered_df[
         (filtered_df["Order Date"] >= start_date)
-        & (filtered_df["Order Date"] <= end_date)
+        &
+        (filtered_df["Order Date"] <= end_date)
     ]
 
 
-# Apply division filter
+# Division Filter
+
 if selected_divisions:
 
     filtered_df = filtered_df[
@@ -128,8 +149,13 @@ if selected_divisions:
         )
     ]
 
+else:
 
-# Apply product search
+    filtered_df = filtered_df.iloc[0:0]
+
+
+# Product Search
+
 if product_search:
 
     filtered_df = filtered_df[
@@ -143,63 +169,7 @@ if product_search:
 
 
 # --------------------------------------------------
-# 7. Basic filtered KPI calculations
-# --------------------------------------------------
-
-total_sales = filtered_df["Sales"].sum()
-total_cost = filtered_df["Cost"].sum()
-total_profit = filtered_df["Gross Profit"].sum()
-total_units = filtered_df["Units"].sum()
-
-
-if total_sales > 0:
-
-    gross_margin = (
-        total_profit / total_sales
-    ) * 100
-
-else:
-
-    gross_margin = 0
-
-
-# --------------------------------------------------
-# 8. KPI cards
-# --------------------------------------------------
-
-st.subheader("Overall Profitability")
-
-col1, col2, col3, col4, col5 = st.columns(5)
-
-
-col1.metric(
-    "Total Sales",
-    f"${total_sales:,.2f}"
-)
-
-col2.metric(
-    "Total Cost",
-    f"${total_cost:,.2f}"
-)
-
-col3.metric(
-    "Gross Profit",
-    f"${total_profit:,.2f}"
-)
-
-col4.metric(
-    "Gross Margin",
-    f"{gross_margin:.2f}%"
-)
-
-col5.metric(
-    "Units Sold",
-    f"{total_units:,.0f}"
-)
-
-
-# --------------------------------------------------
-# 9. Empty-data warning
+# 7. Empty Data Check
 # --------------------------------------------------
 
 if filtered_df.empty:
@@ -209,12 +179,82 @@ if filtered_df.empty:
     )
 
     st.stop()
-    
+
+
+# --------------------------------------------------
+# 8. Overall KPI Calculations
+# --------------------------------------------------
+
+total_sales = filtered_df["Sales"].sum()
+
+total_cost = filtered_df["Cost"].sum()
+
+total_profit = filtered_df["Gross Profit"].sum()
+
+total_units = filtered_df["Units"].sum()
+
+
+if total_sales > 0:
+
+    gross_margin = (
+        total_profit
+        / total_sales
+    ) * 100
+
+else:
+
+    gross_margin = 0
+
+
+# --------------------------------------------------
+# 9. Overall Profitability KPI Cards
+# --------------------------------------------------
+
+st.subheader(
+    "Overall Profitability"
+)
+
+
+col1, col2, col3, col4, col5 = st.columns(5)
+
+
+col1.metric(
+    "Total Sales",
+    f"${total_sales:,.2f}"
+)
+
+
+col2.metric(
+    "Total Cost",
+    f"${total_cost:,.2f}"
+)
+
+
+col3.metric(
+    "Gross Profit",
+    f"${total_profit:,.2f}"
+)
+
+
+col4.metric(
+    "Gross Margin",
+    f"{gross_margin:.2f}%"
+)
+
+
+col5.metric(
+    "Units Sold",
+    f"{total_units:,.0f}"
+)
+
+
 # --------------------------------------------------
 # 10. Product Profitability Overview
 # --------------------------------------------------
 
-st.subheader("Product Profitability Overview")
+st.subheader(
+    "Product Profitability Overview"
+)
 
 
 product_analysis = (
@@ -225,6 +265,7 @@ product_analysis = (
     .agg(
         Sales=("Sales", "sum"),
         Gross_Profit=("Gross Profit", "sum"),
+        Cost=("Cost", "sum"),
         Units=("Units", "sum")
     )
 )
@@ -242,29 +283,41 @@ product_analysis["Profit Contribution (%)"] = (
 ) * 100
 
 
-# Margin leaderboard
+# Product Margin Leaderboard
+
 margin_chart = (
     product_analysis[
-        ["Product Name", "Gross Margin (%)"]
+        [
+            "Product Name",
+            "Gross Margin (%)"
+        ]
     ]
     .sort_values(
         "Gross Margin (%)",
         ascending=False
     )
-    .set_index("Product Name")
+    .set_index(
+        "Product Name"
+    )
 )
 
 
-# Profit contribution
-profit_chart = (
+# Profit Contribution
+
+profit_contribution_chart = (
     product_analysis[
-        ["Product Name", "Profit Contribution (%)"]
+        [
+            "Product Name",
+            "Profit Contribution (%)"
+        ]
     ]
     .sort_values(
         "Profit Contribution (%)",
         ascending=False
     )
-    .set_index("Product Name")
+    .set_index(
+        "Product Name"
+    )
 )
 
 
@@ -273,7 +326,9 @@ col1, col2 = st.columns(2)
 
 with col1:
 
-    st.write("Product Margin Leaderboard")
+    st.write(
+        "Product Margin Leaderboard"
+    )
 
     st.bar_chart(
         margin_chart
@@ -282,17 +337,22 @@ with col1:
 
 with col2:
 
-    st.write("Profit Contribution by Product")
+    st.write(
+        "Profit Contribution by Product"
+    )
 
     st.bar_chart(
-        profit_chart
+        profit_contribution_chart
     )
-    
+
+
 # --------------------------------------------------
 # 11. Division Performance Dashboard
 # --------------------------------------------------
 
-st.subheader("Division Performance Dashboard")
+st.subheader(
+    "Division Performance Dashboard"
+)
 
 
 division_analysis = (
@@ -313,13 +373,15 @@ division_analysis["Gross Margin (%)"] = (
 ) * 100
 
 
-# --------------------------------------------------
 # Revenue vs Gross Profit
-# --------------------------------------------------
 
 revenue_profit_chart = (
     division_analysis[
-        ["Division", "Sales", "Gross_Profit"]
+        [
+            "Division",
+            "Sales",
+            "Gross_Profit"
+        ]
     ]
     .rename(
         columns={
@@ -327,23 +389,28 @@ revenue_profit_chart = (
             "Gross_Profit": "Gross Profit"
         }
     )
-    .set_index("Division")
+    .set_index(
+        "Division"
+    )
 )
 
 
-# --------------------------------------------------
-# Gross Margin by Division
-# --------------------------------------------------
+# Gross Margin Comparison
 
 division_margin_chart = (
     division_analysis[
-        ["Division", "Gross Margin (%)"]
+        [
+            "Division",
+            "Gross Margin (%)"
+        ]
     ]
     .sort_values(
         "Gross Margin (%)",
         ascending=False
     )
-    .set_index("Division")
+    .set_index(
+        "Division"
+    )
 )
 
 
@@ -352,7 +419,9 @@ col1, col2 = st.columns(2)
 
 with col1:
 
-    st.write("Revenue vs Gross Profit")
+    st.write(
+        "Revenue vs Gross Profit"
+    )
 
     st.bar_chart(
         revenue_profit_chart
@@ -361,20 +430,85 @@ with col1:
 
 with col2:
 
-    st.write("Gross Margin by Division")
+    st.write(
+        "Gross Margin by Division"
+    )
 
     st.bar_chart(
         division_margin_chart
     )
 
+
+# --------------------------------------------------
+# Margin Distribution by Division
+# --------------------------------------------------
+
+st.write(
+    "Margin Distribution by Division"
+)
+
+
+division_names = sorted(
+    filtered_df["Division"]
+    .dropna()
+    .unique()
+)
+
+
+margin_data = [
+    filtered_df.loc[
+        filtered_df["Division"] == division,
+        "Gross Margin (%)"
+    ]
+
+    for division in division_names
+]
+
+
+fig, ax = plt.subplots(
+    figsize=(8, 5)
+)
+
+
+ax.boxplot(
+    margin_data,
+    tick_labels=division_names
+)
+
+
+ax.set_xlabel(
+    "Division"
+)
+
+ax.set_ylabel(
+    "Gross Margin (%)"
+)
+
+ax.set_title(
+    "Gross Margin Distribution by Division"
+)
+
+
+plt.tight_layout()
+
+st.pyplot(
+    fig
+)
+
+plt.close(
+    fig
+)
+
+
 # --------------------------------------------------
 # 12. Cost vs Margin Diagnostics
 # --------------------------------------------------
 
-st.subheader("Cost vs Margin Diagnostics")
+st.subheader(
+    "Cost vs Margin Diagnostics"
+)
 
 
-# Product-level cost and margin analysis
 cost_margin_analysis = (
     filtered_df.groupby(
         ["Product Name", "Division"],
@@ -400,9 +534,7 @@ cost_margin_analysis["Cost Ratio (%)"] = (
 ) * 100
 
 
-# --------------------------------------------------
-# Margin risk flag based on slider
-# --------------------------------------------------
+# Margin Risk Flag
 
 cost_margin_analysis["Margin Risk"] = (
     cost_margin_analysis["Gross Margin (%)"]
@@ -410,11 +542,12 @@ cost_margin_analysis["Margin Risk"] = (
 )
 
 
-# --------------------------------------------------
-# Cost vs Sales scatter chart
-# --------------------------------------------------
+# Cost vs Sales Scatter
 
-st.write("Cost vs Sales by Product")
+st.write(
+    "Cost vs Sales by Product"
+)
+
 
 st.scatter_chart(
     cost_margin_analysis,
@@ -423,13 +556,12 @@ st.scatter_chart(
 )
 
 
-# --------------------------------------------------
 # Margin Risk Products
-# --------------------------------------------------
 
 st.write(
     f"Products Below {margin_threshold}% Margin"
 )
+
 
 risk_products = (
     cost_margin_analysis[
@@ -463,23 +595,28 @@ else:
         risk_products,
         use_container_width=True
     )
-    
+
+
 # --------------------------------------------------
 # 13. Profit Concentration Analysis
 # --------------------------------------------------
 
-st.subheader("Profit Concentration Analysis")
+st.subheader(
+    "Profit Concentration Analysis"
+)
 
 
-# --------------------------------------------------
-# Revenue Pareto
-# --------------------------------------------------
+# Revenue Pareto Data
 
 revenue_pareto = (
     product_analysis
-    .sort_values("Sales", ascending=False)
+    .sort_values(
+        "Sales",
+        ascending=False
+    )
     .copy()
 )
+
 
 revenue_pareto["Cumulative Revenue (%)"] = (
     revenue_pareto["Sales"].cumsum()
@@ -487,15 +624,17 @@ revenue_pareto["Cumulative Revenue (%)"] = (
 ) * 100
 
 
-# --------------------------------------------------
-# Profit Pareto
-# --------------------------------------------------
+# Profit Pareto Data
 
 profit_pareto = (
     product_analysis
-    .sort_values("Gross_Profit", ascending=False)
+    .sort_values(
+        "Gross_Profit",
+        ascending=False
+    )
     .copy()
 )
+
 
 profit_pareto["Cumulative Profit (%)"] = (
     profit_pareto["Gross_Profit"].cumsum()
@@ -508,26 +647,38 @@ profit_pareto["Cumulative Profit (%)"] = (
 # --------------------------------------------------
 
 revenue_80_count = (
-    revenue_pareto["Cumulative Revenue (%)"]
+    revenue_pareto[
+        "Cumulative Revenue (%)"
+    ]
     .lt(80)
-    .sum() + 1
+    .sum()
+    + 1
 )
+
 
 profit_80_count = (
-    profit_pareto["Cumulative Profit (%)"]
+    profit_pareto[
+        "Cumulative Profit (%)"
+    ]
     .lt(80)
-    .sum() + 1
+    .sum()
+    + 1
 )
 
-total_products = len(product_analysis)
+
+total_products = len(
+    product_analysis
+)
 
 
 col1, col2 = st.columns(2)
+
 
 col1.metric(
     "Products Generating 80% of Revenue",
     f"{revenue_80_count} of {total_products}"
 )
+
 
 col2.metric(
     "Products Generating 80% of Profit",
@@ -536,35 +687,152 @@ col2.metric(
 
 
 # --------------------------------------------------
-# Pareto Charts
+# Revenue Pareto Chart
 # --------------------------------------------------
 
-col1, col2 = st.columns(2)
+st.write(
+    "Revenue Pareto Analysis"
+)
 
 
-with col1:
-
-    st.write("Revenue Pareto Analysis")
-
-    revenue_chart = (
-        revenue_pareto[
-            ["Product Name", "Cumulative Revenue (%)"]
-        ]
-        .set_index("Product Name")
-    )
-
-    st.line_chart(revenue_chart)
+fig, ax1 = plt.subplots(
+    figsize=(10, 5)
+)
 
 
-with col2:
+ax1.bar(
+    revenue_pareto["Product Name"],
+    revenue_pareto["Sales"]
+)
 
-    st.write("Profit Pareto Analysis")
 
-    profit_chart = (
-        profit_pareto[
-            ["Product Name", "Cumulative Profit (%)"]
-        ]
-        .set_index("Product Name")
-    )
+ax1.set_xlabel(
+    "Product"
+)
 
-    st.line_chart(profit_chart)
+ax1.set_ylabel(
+    "Sales ($)"
+)
+
+ax1.tick_params(
+    axis="x",
+    rotation=75
+)
+
+
+ax2 = ax1.twinx()
+
+
+ax2.plot(
+    revenue_pareto["Product Name"],
+    revenue_pareto["Cumulative Revenue (%)"],
+    marker="o"
+)
+
+
+ax2.axhline(
+    80,
+    linestyle="--"
+)
+
+
+ax2.set_ylabel(
+    "Cumulative Revenue (%)"
+)
+
+ax2.set_ylim(
+    0,
+    110
+)
+
+
+plt.title(
+    "Revenue Pareto Analysis"
+)
+
+plt.tight_layout()
+
+
+st.pyplot(
+    fig
+)
+
+plt.close(
+    fig
+)
+
+
+# --------------------------------------------------
+# Profit Pareto Chart
+# --------------------------------------------------
+
+st.write(
+    "Profit Pareto Analysis"
+)
+
+
+fig, ax1 = plt.subplots(
+    figsize=(10, 5)
+)
+
+
+ax1.bar(
+    profit_pareto["Product Name"],
+    profit_pareto["Gross_Profit"]
+)
+
+
+ax1.set_xlabel(
+    "Product"
+)
+
+ax1.set_ylabel(
+    "Gross Profit ($)"
+)
+
+ax1.tick_params(
+    axis="x",
+    rotation=75
+)
+
+
+ax2 = ax1.twinx()
+
+
+ax2.plot(
+    profit_pareto["Product Name"],
+    profit_pareto["Cumulative Profit (%)"],
+    marker="o"
+)
+
+
+ax2.axhline(
+    80,
+    linestyle="--"
+)
+
+
+ax2.set_ylabel(
+    "Cumulative Profit (%)"
+)
+
+ax2.set_ylim(
+    0,
+    110
+)
+
+
+plt.title(
+    "Profit Pareto Analysis"
+)
+
+plt.tight_layout()
+
+
+st.pyplot(
+    fig
+)
+
+plt.close(
+    fig
+)
